@@ -1,0 +1,124 @@
+ZhiZhi in-process UI harness — PASS
+failures: 0
+
+window frame: {{510, 154}, {900, 821}}, styleMask=12, opaque=false, hasShadow=false, titleVisible=1
+key window=true, firstResponder after makeFirstResponder(nil)=Optional(<ZhiZhi.ReaderWindow: 0x7ccf569b80>)
+PASS  fresh data directory starts with the built-in guide
+PASS  window is borderless
+PASS  window is non-opaque
+PASS  window has no rectangular system shadow
+PASS  initial book is 使用手记
+PASS  fresh settings default to frameless
+initial section=0 page=0/2 offset=0
+snapshot 01_reading_frameless [desktop, light, split]
+page 1 text: 把窗口，留给文字 / ·  ·  · / 这不是一个把按钮挂满窗口的阅读器。打开一本书以后，窗口就成了书页：没有标题栏，没有边框，只有字。若你身后是桌面、网页或另一份文档，书就读在它们上面。 / 少一点界面，多一点读。吱吱想做的，是把「工具」收起来，让
+after Space: section 0->0, page 0->1
+PASS  Space turns the page
+PASS  Left arrow goes back one page
+PASS  HUD is hidden in pure reading state
+PASS  clicking the right side of the text turns the page (page 1, from 1)
+PASS  clicking the left side turns back
+PASS  clicking the center of the text toggles the HUD
+PASS  clicking the center again hides the HUD
+PASS  moving the pointer into the top strip reveals the HUD
+snapshot 02_hud_frameless [desktop, light]
+PASS  HUD can be shown above the text
+snapshot 03_library_frameless [desktop]
+PASS  library panel is open
+PASS  EPUB imported and opened (title=山谷里的灯)
+PASS  EPUB author parsed
+PASS  EPUB has 3 chapters
+PASS  library now has two books
+snapshot 04_epub_frameless [desktop, light]
+EPUB first page: 第一章 山脚 / ·  ·  · / 入秋以后，溪水瘦了一圈，露出河床里那些被冲了许多年的白石头。阿禾每天清晨都要从石头上跳过去，到山脚的小学去开门。 / 学校里只有十二个学生。教室的黑板裂了一道缝，粉笔灰落进去，像细小的雪。她总说：“等山谷里的灯多了，这条路就会亮起来。” / 孩子们问她，灯从
+snapshot 05_toc_frameless [desktop]
+PASS  TOC panel is open
+PASS  activating a TOC row jumps to that chapter
+PASS  search field automatically receives keyboard focus
+snapshot 06_search_frameless [desktop]
+PASS  Enter was handled by the search field
+PASS  choosing a search result closes the panel
+PASS  first search hit jumps to the right page (section=0, page=0)
+snapshot 07_search_hit_frameless [desktop, light]
+snapshot 08_typography_frameless [desktop]
+PASS  the typeface button switches to 圆体 without losing the book
+PASS  choosing 墨黑 switches transparent text to solid dark ink
+snapshot 08b_reading_frameless_ink [desktop, light]
+PASS  the ivory button restores the light transparent ink
+PASS  the typeface button switches back to 宋体
+PASS  the A＋ button increases font size from 23 to 24 pt
+PASS  the A− button returns font size to 23 pt
+PASS  the spacing ＋ button changes line spacing to 1.9×
+PASS  the spacing − button returns line spacing to 1.8×
+PASS  the 12-line button caps the page to 12 lines (height 496.8)
+PASS  line picker offers every whole number 1…16 (missing: [])
+PASS  an arbitrary odd choice (15) works without any restriction (height 621.0)
+PASS  choosing 19 lines is accepted, although the previous window only fitted 16
+PASS  19-line choice lays out a full 19-line page (height 786.6)
+PASS  window grows automatically to honour 19 lines (821.0 → 937.0)
+PASS  typography panel stays open after automatic window growth
+snapshot 08c_typography_many_lines [desktop]
+PASS  自动 lines fills the grown window's height
+PASS  with 20 pt / 1.2× spacing the picker exposes every count through 33, odd values included (missing: [])
+snapshot 08d_typography_dense_choices [desktop]
+PASS  33 lines is a real 792 pt page at 20 pt / 1.2× (got 792.0)
+PASS  window grows to 942 pt for the 33-line page (window height 942.0)
+snapshot 09_typography_paper [desktop]
+PASS  the real typography button switches to paper
+PASS  typography stays open while changing theme
+PASS  changing theme preserves book and position
+snapshot 10_reading_paper [desktop]
+PASS  combined typography settings are applied
+PASS  30 pt × 2.1 spacing × 10 lines gives a 630 pt page (got 630.0)
+PASS  combined typography keeps the reading position
+snapshot 10b_reading_paper_styled [desktop, light]
+snapshot 10c_typography_paper_styled [desktop]
+snapshot 11_reading_night_hud [desktop]
+PASS  night reading state is intact
+after preset: window={{580, 234}, {760, 661}}, pageGeometry=(560.0, 511.0)
+snapshot 12_library_small_night [desktop]
+PASS  reset restores default typography including ink and automatic lines
+PASS  always-on-top raises the window level
+PASS  turning always-on-top off restores normal level
+PASS  allow-selection enables selecting in the page
+PASS  disabling selection restores click-to-turn reading
+snapshot 13_help_frameless [desktop]
+context menu: 上一页　　← / Shift + 空格 | 下一页　　→ / 空格 |  | 书架 | 目录 | 搜索… | 排版… | 使用与格式… |  | 底色 | 保持在最前 | 允许选择文字 | 窗口居中 |  | 退出吱吱
+PASS  context menu exposes navigation, library and theme choices
+PASS  imported sample.mobi → 灯塔与潮汐
+snapshot 14_mobi_frameless [desktop]
+PASS  imported sample.azw3 → 苔痕
+PASS  imported sample_zh.txt → 雨停之前
+PASS  imported sample.fb2 → 白塔上的钟
+PASS  imported sample.pdf → 雨夜来客
+PASS  imported sample.docx → 纸上的河
+PASS  imported sample.md → 一盏慢灯
+PASS  imported sample.html → 风从海上来
+PASS  imported sample.rtf → 山茶花开的时候
+PASS  imported sample_cp1252.mobi → The Lantern Keeper
+library titles: The Lantern Keeper | 山茶花开的时候 | 风从海上来 | 一盏慢灯 | 纸上的河 | 雨夜来客 | 白塔上的钟 | 雨停之前 | 苔痕 | 灯塔与潮汐 | 山谷里的灯 | 使用手记
+PASS  library contains guide plus imported books (count=12)
+snapshot 15_library_full [desktop]
+PASS  unsupported KFX shows a friendly notice instead of crashing
+snapshot 16_notice_kfx [desktop]
+PASS  activating the notice primary button returns to reading
+PASS  DRM-protected AZW shows an encrypted notice
+snapshot 17_notice_drm [desktop]
+PASS  failed imports keep the current readable book
+PASS  Space through window event dispatch advances to the next chapter
+PASS  reopening a book restores its saved section/page (1/0)
+PASS  reopening the guide restores section 0 page 2 (section=0, page=1)
+PASS  state.json is written to the data directory
+PASS  saved state records the last book
+PASS  saved state includes the new ink and line-count settings
+PASS  reloading state creates no unreadable-backup file
+PASS  cold reload keeps all books and the last opened book
+PASS  cold reload keeps the typography settings
+PASS  cold reload keeps saved reading positions
+cold reload check: books=12, last=aeb470c54c25a7debe41, settingsInk=ivory
+PASS  legacy default folder is migrated to the new 吱吱 Application Support name
+PASS  migration moves the old library, settings and positions byte-for-byte without reimporting
+PASS  migration is idempotent on later launches
+PASS  an existing non-empty 吱吱 data folder always wins and the old folder is left untouched
+state.json bytes: 7919
+ui summary: books=12, current=山谷里的灯, format=EPUB, pagesInSection=1, section=1, page=0

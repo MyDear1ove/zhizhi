@@ -1,0 +1,13 @@
+# Build products and caches
+.build/
+.swiftpm/
+dist/吱吱.app/
+
+# macOS and developer-tool noise
+.DS_Store
+**/.DS_Store
+*.xcuserstate
+xcuserdata/
+
+# Test scratch output
+*.log

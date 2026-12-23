@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+<description><title-info>
+  <genre>prose</genre>
+  <author><first-name>清和</first-name><last-name>顾</last-name></author>
+  <book-title>白塔上的钟</book-title>
+  <lang>zh</lang>
+</title-info></description>
+<body>
+  <title><p>白塔上的钟</p></title>
+  <epigraph><p>钟声并不催促谁，它只是提醒人抬头。</p></epigraph>
+  <section>
+    <title><p>第一章 钟楼</p></title>
+    <p>白塔立在城西的高地上，塔顶的钟已有许多年没有响过。守钟人每天仍会上去，用一块旧绒布把铜钟擦得发亮。</p>
+    <p>有人问他：“既然不响了，擦它做什么？”守钟人望着远处的屋顶，说：“等它想响的时候，总得是干净的。”</p>
+  </section>
+  <section>
+    <title><p>第二章 远行的人</p></title>
+    <p>那年初冬，一个背着行囊的年轻人来到塔下。他说自己走了很远的路，只为听一听这里的钟声。</p>
+    <subtitle>关于等待</subtitle>
+    <p>守钟人请他喝了一碗热汤。<emphasis>等待不是站在原地不动</emphasis>，而是把该擦的铜擦亮，把该扫的台阶扫净。</p>
+    <cite><p>“等风来的时候，钟会自己开口。”</p></cite>
+    <p>年轻人留在塔里住了七天。第八天清晨，第一缕阳光越过山脊，铜钟在风里轻轻晃了一下。</p>
+    <p>一声悠长的钟响，穿过薄雾，落进整座城的屋顶和梦里。</p>
+  </section>
+</body>
+<body name="notes"><title><p>注释</p></title><section><p>这里是不应进入正文的注释。</p></section></body>
+</FictionBook>
