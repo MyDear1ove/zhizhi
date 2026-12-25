@@ -390,6 +390,22 @@ final class ReaderTests {
         expectEqual(paper.string, paper2.string)
         expectNil(paper2.attributes(at: (paper2.string as NSString).range(of: "这是正文。").location, effectiveRange: nil)[.shadow])
 
+        // Text opacity fades the fill and the contact shadow uniformly; it
+        // works on the solid ink and paper themes too (where there is no shadow).
+        let faded = TextRenderer(typography: Typography(theme: .frameless, fontSize: 23, lineHeight: 1.8, textOpacity: 0.5)).attributedString(for: section)
+        let fadedAttrs = faded.attributes(at: (faded.string as NSString).range(of: "这是正文。").location, effectiveRange: nil)
+        let fadedColor = (fadedAttrs[.foregroundColor] as? NSColor)?.usingColorSpace(.sRGB)
+        let fadedShadow = (fadedAttrs[.shadow] as? NSShadow)?.shadowColor?.usingColorSpace(.sRGB)
+        expectEqual(fadedColor?.alphaComponent ?? 0, 0.5, accuracy: 0.001)
+        expectEqual(fadedShadow?.alphaComponent ?? 0, 0.37, accuracy: 0.001)
+        let fadedInk = TextRenderer(typography: Typography(theme: .frameless, fontSize: 23, lineHeight: 1.8, framelessInk: .ink, textOpacity: 0.6)).attributedString(for: section)
+        let fadedInkAttrs = fadedInk.attributes(at: (fadedInk.string as NSString).range(of: "这是正文。").location, effectiveRange: nil)
+        expectEqual((fadedInkAttrs[.foregroundColor] as? NSColor)?.usingColorSpace(.sRGB)?.alphaComponent ?? 0, 0.6, accuracy: 0.001)
+        expectNil(fadedInkAttrs[.shadow])
+        let fadedPaper = TextRenderer(typography: Typography(theme: .paper, fontSize: 23, lineHeight: 1.8, textOpacity: 0.7)).attributedString(for: section)
+        let fadedPaperAttrs = fadedPaper.attributes(at: (fadedPaper.string as NSString).range(of: "这是正文。").location, effectiveRange: nil)
+        expectEqual((fadedPaperAttrs[.foregroundColor] as? NSColor)?.usingColorSpace(.sRGB)?.alphaComponent ?? 0, 0.7, accuracy: 0.001)
+
         // Every offered typeface resolves at the requested size.
         for family in FontFamily.allCases {
             let bodyFont = FontResolver.font(family: family, size: 23)
@@ -415,6 +431,7 @@ final class ReaderTests {
         expectTrue(decoded.alwaysOnTop)
         expectEqual(decoded.framelessInk, .ivory)
         expectEqual(decoded.linesPerPage, 0)
+        expectEqual(decoded.textOpacity, 1.0)
 
         var chosen = ReaderSettings()
         chosen.fontFamily = .yuanti
@@ -422,6 +439,7 @@ final class ReaderTests {
         chosen.lineHeight = 2.6
         chosen.framelessInk = .ink
         chosen.linesPerPage = 12
+        chosen.textOpacity = 0.7
         let data = try JSONEncoder().encode(chosen)
         let roundTripped = try JSONDecoder().decode(ReaderSettings.self, from: data)
         expectEqual(roundTripped, chosen)
@@ -444,6 +462,11 @@ final class ReaderTests {
         expectEqual(ReaderSettings().linesPerPage, 0)
         expectEqual(ReaderSettings(linesPerPage: 999).linesPerPage, ReaderSettings.maximumLineSetting)
         expectEqual(ReaderSettings(linesPerPage: -1).linesPerPage, 0)
+        expectEqual(ReaderSettings(textOpacity: 0.05).textOpacity, 0.2)
+        expectEqual(ReaderSettings(textOpacity: 1.8).textOpacity, 1.0)
+        expectEqual(ReaderSettings.contentWidths.min(), 320)
+        expectTrue(ReaderSettings.contentWidths.contains(560), "legacy width remains selectable")
+        expectTrue(ReaderSettings.textOpacities.contains(0.5) && ReaderSettings.textOpacities.contains(1.0))
     }
 
     func testLinesPerPagePagination() throws {
@@ -499,6 +522,30 @@ final class ReaderTests {
         let squeezed = Paginator(book: book, typography: typo, width: 680, height: 300)
         expectEqual(squeezed.paginationHeight, 300, accuracy: 0.01)
         expectTrue(squeezed.pageRanges(forSection: 0).count > cappedPages.count)
+
+        // Regression: choosing one line per page at the tightest font/leading
+        // must advance by a whole line, never fall back to one character.
+        let oneLineBook = makePaginationBook()
+        let oneLine = Paginator(
+            book: oneLineBook,
+            typography: Typography(theme: .frameless, fontSize: 16, lineHeight: 1.2, linesPerPage: 1),
+            width: 360,
+            height: 704
+        )
+        expectEqual(oneLine.paginationHeight, 16 * 1.2, accuracy: 0.01)
+        let onePages = oneLine.pageRanges(forSection: 0)
+        expectGreaterThan(onePages.count, 5)
+        var oneText = ""
+        for index in 0..<onePages.count {
+            let text = oneLine.pagePlainString(section: 0, page: index) ?? ""
+            oneText += text
+            let visible = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            expectGreaterThan(visible.count, 1, "a one-line page must contain a whole line, not a single glyph (page \(index))")
+        }
+        expectTrue(onePages[0].start == 0 && (oneLine.pagePlainString(section: 0, page: 0) ?? "").contains("第1章 渡口"))
+        expectEqual(normalize(oneText), normalize(oneLine.attributedString(forSection: 0).string))
+        for page in onePages { expectLessThanOrEqual(page.end - page.start, 50, "a one-line page should not exceed page width in characters") }
+
         // Updating or resizing invalidates pages, just like other typography.
         capped.update(typography: Typography(fontSize: 23, lineHeight: 1.8, linesPerPage: 0), width: 680, height: 704)
         expectEqual(capped.pageRanges(forSection: 0).count, autoPages.count)

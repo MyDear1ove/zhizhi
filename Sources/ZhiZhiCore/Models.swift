@@ -164,6 +164,9 @@ public struct ReaderSettings: Codable, Equatable, Sendable {
     /// 0 means automatic (fill the available page height). A positive value is
     /// an upper bound on the number of lines on one page.
     public var linesPerPage: Int
+    /// 1.0 is the normal solid ink; lower values make the glyph fill and its
+    /// contact shadow uniformly more transparent (0.5–1.0 in the UI).
+    public var textOpacity: Double
 
     public init(
         theme: ThemeName = .frameless,
@@ -174,7 +177,8 @@ public struct ReaderSettings: Codable, Equatable, Sendable {
         alwaysOnTop: Bool = false,
         allowSelection: Bool = false,
         framelessInk: FramelessInk = .ivory,
-        linesPerPage: Int = 0
+        linesPerPage: Int = 0,
+        textOpacity: Double = 1.0
     ) {
         self.theme = theme
         self.fontFamily = fontFamily
@@ -185,11 +189,13 @@ public struct ReaderSettings: Codable, Equatable, Sendable {
         self.allowSelection = allowSelection
         self.framelessInk = framelessInk
         self.linesPerPage = min(Self.maximumLineSetting, max(0, linesPerPage))
+        self.textOpacity = min(1.0, max(0.2, textOpacity))
     }
 
     public static let fontSizes: [Double] = (16...36).map(Double.init)
     public static let lineHeights: [Double] = (12...26).map { Double($0) / 10.0 }
-    public static let contentWidths: [Double] = [560, 680, 800]
+    public static let contentWidths: [Double] = [320, 440, 560, 680, 800]
+    public static let textOpacities: [Double] = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5]
     /// The picker offers every whole number from 1 up to what the current
     /// screen, type size and line spacing can physically fit. This is only a
     /// sanity ceiling for decoded state from unusually large displays.
@@ -199,7 +205,7 @@ public struct ReaderSettings: Codable, Equatable, Sendable {
     // new typography options are added in a later version.
     private enum CodingKeys: String, CodingKey {
         case theme, fontFamily, fontSize, lineHeight, contentWidth
-        case alwaysOnTop, allowSelection, framelessInk, linesPerPage
+        case alwaysOnTop, allowSelection, framelessInk, linesPerPage, textOpacity
     }
 
     public init(from decoder: Decoder) throws {
@@ -214,6 +220,8 @@ public struct ReaderSettings: Codable, Equatable, Sendable {
         framelessInk = try c.decodeIfPresent(FramelessInk.self, forKey: .framelessInk) ?? .ivory
         let lines = try c.decodeIfPresent(Int.self, forKey: .linesPerPage) ?? 0
         linesPerPage = min(Self.maximumLineSetting, max(0, lines))
+        let opacity = try c.decodeIfPresent(Double.self, forKey: .textOpacity) ?? 1.0
+        textOpacity = min(1.0, max(0.2, opacity))
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -227,6 +235,7 @@ public struct ReaderSettings: Codable, Equatable, Sendable {
         try c.encode(allowSelection, forKey: .allowSelection)
         try c.encode(framelessInk, forKey: .framelessInk)
         try c.encode(linesPerPage, forKey: .linesPerPage)
+        try c.encode(textOpacity, forKey: .textOpacity)
     }
 
     public func steppedFontSize(by delta: Int) -> Double {

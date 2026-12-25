@@ -98,56 +98,142 @@ private final class SettingsRowView: FlippedView {
     }
 }
 
-/// A group of word-buttons that flows onto as many lines as needed. Used for
-/// the page-line picker so every whole number can be offered as plain text.
-private final class FlowButtonsView: NSView {
-    private let buttons: [NSView]
-    private let preferredWidth: CGFloat
-    private let horizontalGap: CGFloat = 6
-    private let verticalGap: CGFloat = 4
+/// A compact word-styled dropdown. Clicking it opens a real NSMenu with every
+/// choice; this replaced the growing grid of numeric buttons for page lines.
+final class DropdownChoiceControl: NSView {
+    struct Choice {
+        let title: String
+        let value: Int
+    }
 
-    init(buttons: [NSView], width: CGFloat) {
-        self.buttons = buttons
-        self.preferredWidth = max(120, width)
+    let choices: [Choice]
+    let selectedValue: Int
+    private let palette: UIPalette
+    private let accessibilityName: String
+    private let onSelect: (Int) -> Void
+    private var isHovered = false
+    private var hoverArea: NSTrackingArea?
+
+    var choiceValues: [Int] { choices.map(\.value) }
+    var choiceTitles: [String] { choices.map(\.title) }
+
+    init(
+        choices: [Choice],
+        selectedValue: Int,
+        palette: UIPalette,
+        accessibilityLabel: String,
+        identifier: String,
+        onSelect: @escaping (Int) -> Void
+    ) {
+        self.choices = choices
+        self.selectedValue = selectedValue
+        self.palette = palette
+        self.accessibilityName = accessibilityLabel
+        self.onSelect = onSelect
         super.init(frame: .zero)
-        setAccessibilityElement(false)
-        for button in buttons { addSubview(button) }
+        setAccessibilityElement(true)
+        setAccessibilityRole(.popUpButton)
+        setAccessibilityLabel(accessibilityLabel)
+        setAccessibilityValue(choices.first(where: { $0.value == selectedValue })?.title ?? "")
+        setAccessibilityIdentifier(identifier)
+        toolTip = "点开下拉，直接选每页行数"
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override var isFlipped: Bool { true }
+    override var intrinsicContentSize: NSSize { NSSize(width: 214, height: 34) }
 
-    override var intrinsicContentSize: NSSize {
-        NSSize(width: preferredWidth, height: layoutButtons(width: preferredWidth, apply: false))
-    }
-
-    override func layout() {
-        super.layout()
-        _ = layoutButtons(width: bounds.width > 1 ? bounds.width : preferredWidth, apply: true)
-    }
-
-    /// Returns the total height. With `apply` true it also assigns frames.
-    private func layoutButtons(width: CGFloat, apply: Bool) -> CGFloat {
-        var x: CGFloat = 0
-        var y: CGFloat = 0
-        var rowHeight: CGFloat = 0
-        for button in buttons {
-            var size = button.intrinsicContentSize
-            size.width = min(ceil(size.width), width)
-            size.height = max(24, ceil(size.height))
-            if x > 0, x + size.width > width + 0.25 {
-                x = 0
-                y += rowHeight + verticalGap
-                rowHeight = 0
-            }
-            if apply {
-                button.frame = NSRect(x: x, y: y, width: size.width, height: size.height)
-            }
-            x += size.width + horizontalGap
-            rowHeight = max(rowHeight, size.height)
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        let pill = bounds.insetBy(dx: 1, dy: 1)
+        (isHovered ? palette.hover : NSColor.clear).setFill()
+        if isHovered {
+            NSBezierPath(roundedRect: pill, xRadius: 12, yRadius: 12).fill()
         }
-        return buttons.isEmpty ? 0 : y + rowHeight
+        palette.divider.withAlphaComponent(0.55).setStroke()
+        let border = NSBezierPath(roundedRect: pill, xRadius: 12, yRadius: 12)
+        border.lineWidth = 1
+        border.stroke()
+
+        let currentTitle = choices.first(where: { $0.value == selectedValue })?.title ?? "自动"
+        let titleAttrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.ui(15, weight: .medium),
+            .foregroundColor: palette.primary,
+        ]
+        (currentTitle as NSString).draw(at: NSPoint(x: 13, y: 7), withAttributes: titleAttrs)
+
+        let arrow = "▾"
+        let arrowAttrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.ui(14, weight: .semibold),
+            .foregroundColor: palette.accent,
+        ]
+        let arrowSize = (arrow as NSString).size(withAttributes: arrowAttrs)
+        (arrow as NSString).draw(at: NSPoint(x: bounds.width - arrowSize.width - 13, y: 8), withAttributes: arrowAttrs)
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let old = hoverArea { removeTrackingArea(old) }
+        let area = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self, userInfo: nil)
+        addTrackingArea(area)
+        hoverArea = area
+    }
+
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .pointingHand)
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        isHovered = true
+        needsDisplay = true
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        isHovered = false
+        needsDisplay = true
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        showMenu()
+    }
+
+    override func accessibilityPerformPress() -> Bool {
+        showMenu()
+        return true
+    }
+
+    func makeMenu() -> NSMenu {
+        let menu = NSMenu(title: accessibilityName)
+        menu.autoenablesItems = false
+        for choice in choices {
+            let item = NSMenuItem(title: choice.title, action: #selector(menuItemChosen(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = NSNumber(value: choice.value)
+            item.state = choice.value == selectedValue ? .on : .off
+            menu.addItem(item)
+            if choice.value == 0, choices.count > 1 { menu.addItem(.separator()) }
+        }
+        return menu
+    }
+
+    func showMenu() {
+        let menu = makeMenu()
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: bounds.height + 3), in: self)
+    }
+
+    @objc private func menuItemChosen(_ sender: NSMenuItem) {
+        guard let value = (sender.representedObject as? NSNumber)?.intValue else { return }
+        // Let the menu finish closing before rebuilding the typography panel.
+        DispatchQueue.main.async { [weak self] in self?.onSelect(value) }
+    }
+
+    /// Programmatic selection used by the in-process UI harness (the real
+    /// control is an NSMenu that would wait for a pointer click).
+    func chooseForTesting(_ value: Int) {
+        onSelect(value)
     }
 }
 
@@ -186,7 +272,7 @@ final class TypographyPanel: OverlayPanel {
             palette: palette,
             eyebrow: "排版",
             title: "排版",
-            subtitle: "字体、间距、行数，每改一处都立刻生效并记住。",
+            subtitle: "字体、间距、透明度、行数，改完立刻生效并记住。",
             onClose: onClose
         )
         setAccessibilityIdentifier("typography.panel")
@@ -206,9 +292,7 @@ final class TypographyPanel: OverlayPanel {
     private func buildRows() {
         let p = palette
         var rows: [NSView] = []
-        let rowHeight: CGFloat = 54
-        var lineRowIndex: Int?
-        var lineRowHeight: CGFloat = rowHeight
+        let rowHeight: CGFloat = 50
 
         func option(_ title: String, selected: Bool, id: String, tooltip: String? = nil, accessibilityLabel: String? = nil, action: @escaping () -> Void) -> TextButton {
             TextButton(
@@ -308,9 +392,31 @@ final class TypographyPanel: OverlayPanel {
         }
         rows.append(SettingsRowView(palette: p, label: "行间距", items: [lineMinus, lineValue, linePlus]))
 
-        // 6. Lines per page: every whole number is offered. Values above the
-        // current window capacity will ask the controller to grow the window
-        // (within the screen) so the chosen count genuinely fits.
+        // 6. Text opacity: uniform layer opacity for the glyph fills (and the
+        // ivory contact shadow), shown as familiar percentages.
+        rows.append(SettingsRowView(
+            palette: p,
+            label: "文字透明度",
+            items: ReaderSettings.textOpacities.map { opacity in
+                let percent = Int((opacity * 100).rounded())
+                let selected = abs(settings.textOpacity - opacity) < 0.001
+                return option(
+                    "\(percent)%",
+                    selected: selected,
+                    id: "settings.opacity.\(percent)",
+                    tooltip: percent == 100
+                        ? "完全实色的字（默认）"
+                        : "整层文字的不透明度为 \(percent)%；数字越小，字和贴字暗影越淡",
+                    accessibilityLabel: "文字透明度 \(percent)%"
+                ) {
+                    updater { $0.textOpacity = opacity }()
+                }
+            }
+        ))
+
+        // 7. Lines per page: a real dropdown with every whole number still
+        // available. Values above the current window capacity will ask the
+        // controller to grow the window (within the screen) to fit.
         let readingHeight = max(120, windowFrame.height - ReaderMetrics.pageTopInset - ReaderMetrics.pageBottomInset)
         let lineFontSize = CGFloat(settings.fontSize)
         let lineSpacing = CGFloat(settings.lineHeight)
@@ -330,51 +436,40 @@ final class TypographyPanel: OverlayPanel {
         let selectableMax = min(ReaderSettings.maximumLineSetting, max(maxLines, reachableLines))
         var lineCounts = Array(1...max(1, selectableMax))
         if settings.linesPerPage > selectableMax { lineCounts.append(settings.linesPerPage) }
-        var lineItems: [NSView] = [
-            option(
-                "自动·\(maxLines)行",
-                selected: settings.linesPerPage == 0,
-                id: "settings.lines.auto",
-                tooltip: "按窗口高度自动排满；以现在的字体大小、行间距和窗口，整页最多可排 \(maxLines) 行",
-                accessibilityLabel: "每页行数自动，当前最多 \(maxLines) 行"
-            ) {
-                updater { $0.linesPerPage = 0 }()
+        let lineChoices = [DropdownChoiceControl.Choice(title: "自动（最多 \(maxLines) 行）", value: 0)]
+            + lineCounts.map { DropdownChoiceControl.Choice(title: "\($0) 行", value: $0) }
+        let lineDropdown = DropdownChoiceControl(
+            choices: lineChoices,
+            selectedValue: settings.linesPerPage,
+            palette: p,
+            accessibilityLabel: "每页行数",
+            identifier: "settings.lines.dropdown",
+            onSelect: { [settings, onChange] value in
+                var next = settings
+                next.linesPerPage = value
+                onChange(next)
             }
-        ]
-        lineItems.append(contentsOf: lineCounts.map { count in
-            let needsTallerWindow = count > maxLines
-            return option(
-                "\(count)",
-                selected: settings.linesPerPage == count,
-                id: "settings.lines.\(count)",
-                tooltip: needsTallerWindow
-                    ? "每页最多排 \(count) 行；选好后会把窗口自动加高到够用（最多到屏幕允许的高度）"
-                    : "每页最多排 \(count) 行；之后若把字调得更大或把窗口缩得更矮，会自动按实际能放下的行数少排几行",
-                accessibilityLabel: "每页最多 \(count) 行"
-            ) {
-                updater { $0.linesPerPage = count }()
-            }
-        })
-        let flowWidth = max(140, windowFrame.width - 230)
-        let linePicker = FlowButtonsView(buttons: lineItems, width: flowWidth)
-        lineRowHeight = max(rowHeight, linePicker.intrinsicContentSize.height + 4)
-        lineRowIndex = rows.count
-        rows.append(SettingsRowView(palette: p, label: "每页行数", items: [linePicker]))
+        )
+        rows.append(SettingsRowView(palette: p, label: "每页行数", items: [lineDropdown]))
 
-        // 7. Column width
-        let widthOptions: [(String, String, Double)] = [("窄", "narrow", 560), ("适中", "medium", 680), ("宽", "wide", 800)]
+        // 8. Column width: 320 pt is comfortable for very narrow pages and
+        // poetry; the former minimum of 560 pt remains as “偏窄”.
+        let widthOptions: [(String, String, Double)] = [
+            ("极窄", "tiny", 320), ("窄", "narrow", 440), ("偏窄", "slim", 560),
+            ("适中", "medium", 680), ("宽", "wide", 800),
+        ]
         rows.append(SettingsRowView(
             palette: p,
             label: "版心",
             items: widthOptions.map { title, key, value in
                 let selected = abs(settings.contentWidth - value) < 1
-                return option(title, selected: selected, id: "settings.width.\(key)") {
+                return option(title, selected: selected, id: "settings.width.\(key)", tooltip: "版心宽度 \(Int(value)) 点；数字越小，每一行越短") {
                     updater { $0.contentWidth = value }()
                 }
             }
         ))
 
-        // 8. Window size
+        // 9. Window size
         var windowItems: [NSView] = Self.windowPresets.map { preset in
             let selected = abs(windowFrame.width - preset.size.width) <= 8 && abs(windowFrame.height - preset.size.height) <= 12
             return option(preset.name, selected: selected, id: "settings.window.\(preset.key)", tooltip: "把窗口调整为\(preset.name)号并居中") {
@@ -386,7 +481,7 @@ final class TypographyPanel: OverlayPanel {
         })
         rows.append(SettingsRowView(palette: p, label: "窗口", items: windowItems))
 
-        // 9. Toggles
+        // 10. Toggles
         let topButton = option(
             "保持在最前  \(settings.alwaysOnTop ? "开" : "关")",
             selected: settings.alwaysOnTop,
@@ -405,20 +500,18 @@ final class TypographyPanel: OverlayPanel {
         }
         rows.append(SettingsRowView(palette: p, label: "其他", items: [topButton, selectButton], itemGap: 12))
 
-        // 10. Footer actions
-        let reset = option("恢复默认排版", selected: false, id: "settings.reset", tooltip: "回到无框、象牙白、宋体、23 磅、1.8 倍行距、每页行数自动和适中的版心") {
+        // 11. Footer actions
+        let reset = option("恢复默认排版", selected: false, id: "settings.reset", tooltip: "回到无框、象牙白、100% 不透明、宋体、23 磅、1.8 倍行距、每页行数自动和适中的版心") {
             self.onReset()
         }
         let hint = MetricLabel(
-            attributed: p.attributed("即改即生效；行数多了会自动加高窗口。", font: .ui(12.5, weight: .regular), color: p.tertiary, kern: 0.1, lineBreak: .byTruncatingTail),
+            attributed: p.attributed("行数点下拉选；选多了会自动加高窗口。", font: .ui(12.5, weight: .regular), color: p.tertiary, kern: 0.1, lineBreak: .byTruncatingTail),
             width: 260,
             alignment: .left
         )
         rows.append(SettingsRowView(palette: p, label: "", labelWidth: 0, items: [reset, hint], itemGap: 14))
 
-        var heights = Array(repeating: rowHeight, count: rows.count)
-        if let lineRowIndex = lineRowIndex { heights[lineRowIndex] = lineRowHeight }
-        list.setRows(rows, heights: heights, spacing: 0, topInset: 3, bottomInset: 8)
+        list.setRows(rows, heights: Array(repeating: rowHeight, count: rows.count), spacing: 0, topInset: 3, bottomInset: 8)
         list.scrollToTop()
     }
 }

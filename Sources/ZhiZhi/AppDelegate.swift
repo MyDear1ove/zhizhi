@@ -105,7 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "吱吱",
-            .applicationVersion: "1.2.0",
+            .applicationVersion: "1.3.0",
             .credits: credits,
         ])
     }

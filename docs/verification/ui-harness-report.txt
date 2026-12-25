@@ -1,8 +1,8 @@
 ZhiZhi in-process UI harness — PASS
 failures: 0
 
-window frame: {{510, 154}, {900, 821}}, styleMask=12, opaque=false, hasShadow=false, titleVisible=1
-key window=true, firstResponder after makeFirstResponder(nil)=Optional(<ZhiZhi.ReaderWindow: 0x7ccf569b80>)
+window frame: {{510, 154}, {900, 820}}, styleMask=12, opaque=false, hasShadow=false, titleVisible=1
+key window=true, firstResponder after makeFirstResponder(nil)=Optional(<ZhiZhi.ReaderWindow: 0x7812989b80>)
 PASS  fresh data directory starts with the built-in guide
 PASS  window is borderless
 PASS  window is non-opaque
@@ -50,16 +50,26 @@ PASS  the A＋ button increases font size from 23 to 24 pt
 PASS  the A− button returns font size to 23 pt
 PASS  the spacing ＋ button changes line spacing to 1.9×
 PASS  the spacing − button returns line spacing to 1.8×
-PASS  the 12-line button caps the page to 12 lines (height 496.8)
-PASS  line picker offers every whole number 1…16 (missing: [])
+PASS  choosing 70% makes the rendered glyph ink 70% opaque (got 0.7)
+snapshot 08a_opacity_70_frameless [desktop]
+PASS  choosing 100% restores solid ink
+PASS  the 极窄 column narrows the page to 320 pt (page width 320.0)
+snapshot 08e_reading_narrow_320 [desktop]
+PASS  the 适中 width button restores the 680 pt column
+PASS  the line dropdown offers 自动 and every whole number 1…16 (got [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19])
+PASS  the dropdown really builds an NSMenu with every line choice
+PASS  choosing 1 line caps the page to one line, not one glyph
+PASS  each one-line page contains a complete line of text (pages checked: 3)
+PASS  choosing 12 from the line dropdown caps the page to 12 lines (height 496.8)
 PASS  an arbitrary odd choice (15) works without any restriction (height 621.0)
 PASS  choosing 19 lines is accepted, although the previous window only fitted 16
 PASS  19-line choice lays out a full 19-line page (height 786.6)
-PASS  window grows automatically to honour 19 lines (821.0 → 937.0)
+PASS  window grows automatically to honour 19 lines (820.0 → 937.0)
 PASS  typography panel stays open after automatic window growth
 snapshot 08c_typography_many_lines [desktop]
+PASS  the dropdown shows the selected manual value
 PASS  自动 lines fills the grown window's height
-PASS  with 20 pt / 1.2× spacing the picker exposes every count through 33, odd values included (missing: [])
+PASS  with 20 pt / 1.2× spacing the dropdown offers every count 1…33, odd values included (missing: [])
 snapshot 08d_typography_dense_choices [desktop]
 PASS  33 lines is a real 792 pt page at 20 pt / 1.2× (got 792.0)
 PASS  window grows to 942 pt for the 33-line page (window height 942.0)
@@ -75,9 +85,9 @@ snapshot 10b_reading_paper_styled [desktop, light]
 snapshot 10c_typography_paper_styled [desktop]
 snapshot 11_reading_night_hud [desktop]
 PASS  night reading state is intact
-after preset: window={{580, 234}, {760, 661}}, pageGeometry=(560.0, 511.0)
+after preset: window={{580, 234}, {760, 660}}, pageGeometry=(560.0, 510.0)
 snapshot 12_library_small_night [desktop]
-PASS  reset restores default typography including ink and automatic lines
+PASS  reset restores default typography including ink, opacity, width and automatic lines
 PASS  always-on-top raises the window level
 PASS  turning always-on-top off restores normal level
 PASS  allow-selection enables selecting in the page
@@ -110,7 +120,7 @@ PASS  reopening a book restores its saved section/page (1/0)
 PASS  reopening the guide restores section 0 page 2 (section=0, page=1)
 PASS  state.json is written to the data directory
 PASS  saved state records the last book
-PASS  saved state includes the new ink and line-count settings
+PASS  saved state includes the new ink, line-count and opacity settings
 PASS  reloading state creates no unreadable-backup file
 PASS  cold reload keeps all books and the last opened book
 PASS  cold reload keeps the typography settings
@@ -120,5 +130,5 @@ PASS  legacy default folder is migrated to the new 吱吱 Application Support na
 PASS  migration moves the old library, settings and positions byte-for-byte without reimporting
 PASS  migration is idempotent on later launches
 PASS  an existing non-empty 吱吱 data folder always wins and the old folder is left untouched
-state.json bytes: 7919
+state.json bytes: 7875
 ui summary: books=12, current=山谷里的灯, format=EPUB, pagesInSection=1, section=1, page=0

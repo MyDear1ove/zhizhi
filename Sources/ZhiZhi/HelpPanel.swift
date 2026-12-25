@@ -96,7 +96,7 @@ final class HelpPanel: OverlayPanel {
         addItem("右键速用", "在正文或窗口顶部点右键：上一页、下一页、换底色、保持在最前、居中窗口都在里面。")
 
         addGroup("把字排得舒服")
-        addItem("排版", "点顶部的「排版」：可选底色和透明字色，换宋体、黑体、楷体、圆体、隶书或行楷，并调字体大小、行间距、每页行数、版心与窗口。每页行数选「自动」会按窗口排满；也可以点 1、2、3……任意整数，让每页最多排这么多行。选得比窗口能放的多时，窗口会自动加高到够用；之后字调大了，会自动按实际能放下的行数少排几行。", headingBefore: 8)
+        addItem("排版", "点顶部的「排版」：可选底色和透明字色，换宋体、黑体、楷体、圆体、隶书或行楷，并调字体大小、行间距、文字透明度（100%–50%）、每页行数、版心与窗口。「每页行数」改成下拉菜单，点开可选自动或 1、2、3……任意整数；选得比窗口能放的多时，窗口会自动加高到够用。版心最窄可选 320 点，另有 440、560、680、800 点。", headingBefore: 8)
 
         addGroup("吱吱能读什么")
         addItem("常见电子书", "TXT、EPUB、MOBI、AZW3、AZW、PRC、FB2、PDF、HTML / XHTML、Markdown、RTF、DOCX。TXT 会自动识别 UTF-8、UTF-16、GB18030、Big5 等常见编码。", headingBefore: 8)
@@ -115,7 +115,7 @@ final class HelpPanel: OverlayPanel {
         footerStyle.paragraphSpacingBefore = 26
         footerStyle.lineHeightMultiple = 1.2
         result.append(NSAttributedString(
-            string: "吱吱 1.2 · 把窗口留给文字",
+            string: "吱吱 1.3 · 把窗口留给文字",
             attributes: [
                 .font: NSFont.ui(12.5, weight: .medium),
                 .foregroundColor: p.tertiary,

@@ -182,17 +182,26 @@ public final class Paginator {
         guard glyphCount > 0 else { return 0 }
         var glyphIndex = 0
         var charEnd = 0
+        var firstLineEnd = 0
         while glyphIndex < glyphCount {
             var lineGlyphRange = NSRange(location: 0, length: 0)
             let rect = layoutManager.lineFragmentRect(forGlyphAt: glyphIndex, effectiveRange: &lineGlyphRange)
             guard lineGlyphRange.length > 0 else { break }
-            if rect.maxY > height + 0.75 { break }
             var actualGlyphRange = NSRange(location: 0, length: 0)
             let charRange = layoutManager.characterRange(forGlyphRange: lineGlyphRange, actualGlyphRange: &actualGlyphRange)
             guard charRange.length > 0 else { break }
+            if firstLineEnd == 0 { firstLineEnd = NSMaxRange(charRange) }
+            if rect.maxY > height + 0.75 { break }
             charEnd = max(charEnd, NSMaxRange(charRange))
             glyphIndex = NSMaxRange(lineGlyphRange)
         }
-        return min(charEnd, slice.length)
+        // With a very small line limit (especially 1), a chapter title or an
+        // ornament line can be a little taller than the nominal body line box.
+        // Refusing it entirely used to fall back to a single composed
+        // character per page. Always admit the first whole line instead: the
+        // page view has the full window height, and cutting at a glyph boundary
+        // would make "one line per page" mean "one character per page".
+        let accepted = charEnd > 0 ? charEnd : firstLineEnd
+        return min(accepted, slice.length)
     }
 }

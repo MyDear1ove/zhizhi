@@ -21,6 +21,7 @@ public struct Typography: Equatable {
     public var lineHeight: CGFloat
     public var framelessInk: FramelessInk
     public var linesPerPage: Int
+    public var textOpacity: CGFloat
 
     public init(
         theme: ThemeName = .frameless,
@@ -28,7 +29,8 @@ public struct Typography: Equatable {
         fontSize: CGFloat = 23,
         lineHeight: CGFloat = 1.8,
         framelessInk: FramelessInk = .ivory,
-        linesPerPage: Int = 0
+        linesPerPage: Int = 0,
+        textOpacity: CGFloat = 1.0
     ) {
         self.theme = theme
         self.fontFamily = fontFamily
@@ -36,6 +38,7 @@ public struct Typography: Equatable {
         self.lineHeight = lineHeight
         self.framelessInk = framelessInk
         self.linesPerPage = max(0, linesPerPage)
+        self.textOpacity = min(1.0, max(0.2, textOpacity))
     }
 
     public init(settings: ReaderSettings) {
@@ -45,6 +48,7 @@ public struct Typography: Equatable {
         self.lineHeight = CGFloat(settings.lineHeight)
         self.framelessInk = settings.framelessInk
         self.linesPerPage = settings.linesPerPage
+        self.textOpacity = CGFloat(settings.textOpacity)
     }
 }
 
@@ -59,6 +63,26 @@ public struct RenderPalette {
     public let shadowBlurMultiplier: CGFloat
     public let strokeWidthPercent: CGFloat
     public let usesOutline: Bool
+
+    /// Apply one uniform layer opacity to the glyph ink (and, for the ivory
+    /// theme, its contact shadow). Keeping the shadow proportional avoids a
+    /// dark ghost outline when the letter fill itself is made translucent.
+    public func applyingTextOpacity(_ opacity: CGFloat) -> RenderPalette {
+        let amount = min(1, max(0, opacity))
+        guard amount < 0.9999 else { return self }
+        return RenderPalette(
+            theme: theme,
+            body: body.withAlphaComponent(body.alphaComponent * amount),
+            heading: heading.withAlphaComponent(heading.alphaComponent * amount),
+            secondary: secondary.withAlphaComponent(secondary.alphaComponent * amount),
+            ornament: ornament.withAlphaComponent(ornament.alphaComponent * amount),
+            outline: outline.withAlphaComponent(outline.alphaComponent * amount),
+            shadowColor: shadowColor.withAlphaComponent(shadowColor.alphaComponent * amount),
+            shadowBlurMultiplier: shadowBlurMultiplier,
+            strokeWidthPercent: strokeWidthPercent,
+            usesOutline: usesOutline
+        )
+    }
 
     public static func palette(for theme: ThemeName, framelessInk: FramelessInk = .ivory) -> RenderPalette {
         switch theme {
@@ -152,6 +176,7 @@ public final class TextRenderer {
     public init(typography: Typography) {
         self.typography = typography
         self.palette = RenderPalette.palette(for: typography.theme, framelessInk: typography.framelessInk)
+            .applyingTextOpacity(typography.textOpacity)
     }
 
     public func attributedString(for section: BookSection) -> NSAttributedString {

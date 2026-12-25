@@ -284,20 +284,75 @@ final class SnapshotHarness {
         findView(identifier: "settings.lineHeight.down", as: NSButton.self)?.performClick(nil)
         await pause(0.3)
         check(abs(controller.settings.lineHeight - 1.8) < 0.001, "the spacing − button returns line spacing to 1.8×")
-        findView(identifier: "settings.lines.12", as: NSButton.self)?.performClick(nil)
+
+        // 8a. Text opacity is selectable and reaches the rendered body ink.
+        findView(identifier: "settings.opacity.70", as: NSButton.self)?.performClick(nil)
+        await pause(0.4)
+        let fadedAttributed = controller.paginator?.attributedString(forSection: controller.sectionIndex)
+        var fadedAlpha: CGFloat = 0
+        if let fadedAttributed = fadedAttributed, fadedAttributed.length > 0 {
+            let color = fadedAttributed.attribute(.foregroundColor, at: fadedAttributed.length - 1, effectiveRange: nil) as? NSColor
+            fadedAlpha = color?.usingColorSpace(.sRGB)?.alphaComponent ?? 0
+        }
+        check(abs(controller.settings.textOpacity - 0.7) < 0.001 && abs(fadedAlpha - 0.7) < 0.001, "choosing 70% makes the rendered glyph ink 70% opaque (got \(fadedAlpha))")
+        controller.closeOverlay()
+        await pause(0.35)
+        capture(name: "08a_opacity_70_frameless", backdrops: ["desktop": .desktop])
+        controller.showTypography()
+        await pause(0.35)
+        findView(identifier: "settings.opacity.100", as: NSButton.self)?.performClick(nil)
+        await pause(0.35)
+        check(abs(controller.settings.textOpacity - 1.0) < 0.001, "choosing 100% restores solid ink")
+
+        // 8a2. The narrower column option really narrows the page.
+        findView(identifier: "settings.width.tiny", as: NSButton.self)?.performClick(nil)
+        await pause(0.4)
+        check(abs(controller.settings.contentWidth - 320) < 0.1 && abs(root.pageView.frame.width - 320) < 0.5, "the 极窄 column narrows the page to 320 pt (page width \(root.pageView.frame.width))")
+        controller.closeOverlay()
+        await pause(0.35)
+        capture(name: "08e_reading_narrow_320", backdrops: ["desktop": .desktop])
+        controller.showTypography()
+        await pause(0.35)
+        findView(identifier: "settings.width.medium", as: NSButton.self)?.performClick(nil)
+        await pause(0.35)
+        check(abs(controller.settings.contentWidth - 680) < 0.1, "the 适中 width button restores the 680 pt column")
+
+        // 8a3. Page lines use a real dropdown offering auto and every integer.
+        let initialMenu = findView(identifier: "settings.lines.dropdown", as: DropdownChoiceControl.self)
+        let initialLineChoices = initialMenu?.choiceValues ?? []
+        check(initialMenu != nil && initialLineChoices.contains(0) && (1...16).allSatisfy(initialLineChoices.contains), "the line dropdown offers 自动 and every whole number 1…16 (got \(initialLineChoices))")
+        let menuTitles = initialMenu?.makeMenu().items.map(\.title) ?? []
+        check(menuTitles.contains("自动（最多 16 行）") && menuTitles.contains("1 行") && menuTitles.contains("16 行"), "the dropdown really builds an NSMenu with every line choice")
+        initialMenu?.chooseForTesting(1)
+        await pause(0.35)
+        let oneLineHeight = controller.paginator?.paginationHeight ?? 0
+        check(controller.settings.linesPerPage == 1 && abs(oneLineHeight - 23 * 1.8) < 0.05, "choosing 1 line caps the page to one line, not one glyph")
+        if let engine = controller.paginator {
+            let pages = engine.pageRanges(forSection: controller.sectionIndex)
+            let tooShort = (0..<min(3, pages.count)).filter { index in
+                (engine.pagePlainString(section: controller.sectionIndex, page: index) ?? "").trimmingCharacters(in: .whitespacesAndNewlines).count <= 1
+            }
+            check(!pages.isEmpty && tooShort.isEmpty, "each one-line page contains a complete line of text (pages checked: \(min(3, pages.count)))")
+        } else {
+            fail("missing paginator for one-line check")
+        }
+        if let menu = findView(identifier: "settings.lines.dropdown", as: DropdownChoiceControl.self)?.makeMenu(),
+           let itemIndex = menu.items.firstIndex(where: { $0.title == "12 行" }) {
+            // Drive the real NSMenuItem target/action (its callback hops to the
+            // next main-loop turn so the menu can finish closing first).
+            menu.performActionForItem(at: itemIndex)
+        } else {
+            fail("dropdown menu item 12 行 missing")
+        }
         await pause(0.35)
         let cappedHeight = controller.paginator?.paginationHeight ?? 0
-        check(controller.settings.linesPerPage == 12 && abs(cappedHeight - 12 * 23 * 1.8) < 0.05, "the 12-line button caps the page to 12 lines (height \(cappedHeight))")
-        // Every whole number up to the current window capacity is present,
-        // not just hand-picked even presets.
-        let missingCounts = (1...16).filter { findView(identifier: "settings.lines.\($0)", as: NSButton.self) == nil }
-        check(missingCounts.isEmpty, "line picker offers every whole number 1…16 (missing: \(missingCounts))")
-        findView(identifier: "settings.lines.15", as: NSButton.self)?.performClick(nil)
+        check(controller.settings.linesPerPage == 12 && abs(cappedHeight - 12 * 23 * 1.8) < 0.05, "choosing 12 from the line dropdown caps the page to 12 lines (height \(cappedHeight))")
+        findView(identifier: "settings.lines.dropdown", as: DropdownChoiceControl.self)?.chooseForTesting(15)
         await pause(0.35)
         let oddHeight = controller.paginator?.paginationHeight ?? 0
         check(controller.settings.linesPerPage == 15 && abs(oddHeight - 15 * 23 * 1.8) < 0.05, "an arbitrary odd choice (15) works without any restriction (height \(oddHeight))")
         let heightBeforeGrowing = window.frame.height
-        findView(identifier: "settings.lines.19", as: NSButton.self)?.performClick(nil)
+        findView(identifier: "settings.lines.dropdown", as: DropdownChoiceControl.self)?.chooseForTesting(19)
         await pause(0.65)
         let tallHeight = controller.paginator?.paginationHeight ?? 0
         check(controller.settings.linesPerPage == 19, "choosing 19 lines is accepted, although the previous window only fitted 16")
@@ -305,7 +360,8 @@ final class SnapshotHarness {
         check(window.frame.height > heightBeforeGrowing + 80 && window.frame.height >= 936, "window grows automatically to honour 19 lines (\(heightBeforeGrowing) → \(window.frame.height))")
         check(controller.overlayMode == .typography, "typography panel stays open after automatic window growth")
         capture(name: "08c_typography_many_lines", backdrops: ["desktop": .desktop])
-        findView(identifier: "settings.lines.auto", as: NSButton.self)?.performClick(nil)
+        check(findView(identifier: "settings.lines.dropdown", as: DropdownChoiceControl.self)?.selectedValue == 19, "the dropdown shows the selected manual value")
+        findView(identifier: "settings.lines.dropdown", as: DropdownChoiceControl.self)?.chooseForTesting(0)
         await pause(0.35)
         let uncappedHeight = controller.paginator?.paginationHeight ?? 0
         check(controller.settings.linesPerPage == 0 && abs(uncappedHeight - root.effectivePageSize.height) < 0.05, "自动 lines fills the grown window's height")
@@ -322,10 +378,12 @@ final class SnapshotHarness {
         dense.linesPerPage = 0
         controller.applySettings(dense)
         await pause(0.45)
-        let denseMissing = [21, 23, 25, 27, 29, 31, 33].filter { findView(identifier: "settings.lines.\($0)", as: NSButton.self) == nil }
-        check(denseMissing.isEmpty, "with 20 pt / 1.2× spacing the picker exposes every count through 33, odd values included (missing: \(denseMissing))")
+        let denseMenu = findView(identifier: "settings.lines.dropdown", as: DropdownChoiceControl.self)
+        let denseChoices = denseMenu?.choiceValues ?? []
+        let denseMissing = (1...33).filter { !denseChoices.contains($0) }
+        check(denseMissing.isEmpty, "with 20 pt / 1.2× spacing the dropdown offers every count 1…33, odd values included (missing: \(denseMissing))")
         capture(name: "08d_typography_dense_choices", backdrops: ["desktop": .desktop])
-        findView(identifier: "settings.lines.33", as: NSButton.self)?.performClick(nil)
+        denseMenu?.chooseForTesting(33)
         await pause(0.65)
         let denseHeight = controller.paginator?.paginationHeight ?? 0
         check(controller.settings.linesPerPage == 33 && abs(denseHeight - 33 * 20 * 1.2) < 0.05, "33 lines is a real 792 pt page at 20 pt / 1.2× (got \(denseHeight))")
@@ -399,7 +457,7 @@ final class SnapshotHarness {
         await pause(0.35)
         controller.applyWindowPreset(CGSize(width: 900, height: 820))
         await pause(0.5)
-        check(controller.settings.theme == .frameless && controller.settings.fontFamily == .songti && controller.settings.fontSize == 23 && abs(controller.settings.lineHeight - 1.8) < 0.001 && controller.settings.framelessInk == .ivory && controller.settings.linesPerPage == 0, "reset restores default typography including ink and automatic lines")
+        check(controller.settings.theme == .frameless && controller.settings.fontFamily == .songti && controller.settings.fontSize == 23 && abs(controller.settings.lineHeight - 1.8) < 0.001 && controller.settings.framelessInk == .ivory && controller.settings.linesPerPage == 0 && abs(controller.settings.textOpacity - 1.0) < 0.001 && abs(controller.settings.contentWidth - 680) < 0.1, "reset restores default typography including ink, opacity, width and automatic lines")
 
         // 10b. Toggles for always-on-top and text selection.
         controller.toggleAlwaysOnTop()
@@ -504,7 +562,7 @@ final class SnapshotHarness {
         let stateData = try Data(contentsOf: stateURL)
         let stateText = String(data: stateData, encoding: .utf8) ?? ""
         check(stateText.contains("\"lastBookID\""), "saved state records the last book")
-        check(stateText.contains("\"framelessInk\"") && stateText.contains("\"linesPerPage\""), "saved state includes the new ink and line-count settings")
+        check(stateText.contains("\"framelessInk\"") && stateText.contains("\"linesPerPage\"") && stateText.contains("\"textOpacity\""), "saved state includes the new ink, line-count and opacity settings")
         // A genuine cold decode from disk (not the in-memory store): catches
         // date-strategy or schema mismatches that would reset the library on
         // the next launch.
